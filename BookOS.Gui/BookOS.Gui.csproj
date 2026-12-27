@@ -1,0 +1,89 @@
+<Project Sdk="Uno.Sdk/6.7.30">
+
+  <!--
+    Uno Platform single project. net10.0-desktop is one build that runs on
+    Windows (Win32), macOS and Linux (X11 / framebuffer), all rendered with
+    Skia. The Uno.Sdk version is pinned above.
+
+      dotnet run -f net10.0-desktop
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-desktop</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>BookOS.Gui</RootNamespace>
+    <AssemblyName>BookOS.Gui</AssemblyName>
+
+    <ApplicationTitle>BookOS</ApplicationTitle>
+    <ApplicationId>dev.bookos.gui</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+
+    <!-- Nothing extra: SKCanvasElement (service views) ships with every desktop target. -->
+    <UnoFeatures></UnoFeatures>
+  </PropertyGroup>
+
+  <!--
+    The GUI knows nothing about Core: it launches the Shell and speaks the
+    BookOS.Hosting protocol to it. Graphics is for replaying service
+    views' drawings.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="$(BookOSRoot)/Platform/Hosting/BookOS.Hosting.csproj" />
+    <ProjectReference Include="$(BookOSRoot)/Platform/Graphics/BookOS.Graphics.csproj" />
+  </ItemGroup>
+
+  <!--
+    Hot-loaded panels: the GUI compiles against Abstractions, and loads
+    Panels itself at run time (built here too, but not referenced, so it
+    can be rebuilt and swapped while the GUI runs).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../BookOS.Gui.Abstractions/BookOS.Gui.Abstractions.csproj" />
+    <ProjectReference Include="$(BookOSPanelsProject)" ReferenceOutputAssembly="false" Condition="Exists('$(BookOSPanelsProject)')" />
+  </ItemGroup>
+
+  <!--
+    The panel command framework (BookOS.Panels.Commands): the GUI loads each panel package's
+    Commands part (Panels/*/Commands) against it, and shares it with the packages' load contexts.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../BookOS.Panels.Commands/BookOS.Panels.Commands.csproj" />
+  </ItemGroup>
+
+  <!--
+    The hot-loaded tab bar (BookOS.Gui.Chrome): built here too, not referenced, and loaded by the
+    GUI at run time (Gui.HotChrome) - it reloads on save like the panels, without touching them.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="$(BookOSChromeProject)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!--
+    Rewrites the compiled panels as they load, so their input hooks go through each panel's pipe
+    (Gui.PanelWeaver). Cecil only reads and writes the assembly's metadata and IL.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+
+  <!-- The license text the first-run notice shows (Gui.LicenseNotice): the LICENSE.md this build was made from. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../LICENSE.md" LogicalName="BookOS.Gui.LICENSE.md" />
+  </ItemGroup>
+
+  <!-- Release-only decoy code + obfuscation of this project's own output; a no-op for Debug.
+       See BookOS.Private\Obfuscation\README.md. Absent entirely if that private project isn't checked out. -->
+  <Import Project="../../BookOS.Private/Obfuscation/Obfuscate.targets" Condition="Exists('../../BookOS.Private/Obfuscation/Obfuscate.targets')" />
+
+  <!-- Baked in as the default Shell path; overridable in Settings. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="BookOSShellProject" Value="$(BookOSShellProject)" />
+    <AssemblyMetadata Include="BookOSPanelsProject" Value="$(BookOSPanelsProject)" />
+    <AssemblyMetadata Include="BookOSChromeProject" Value="$(BookOSChromeProject)" />
+    <AssemblyMetadata Include="BookOSGuiProject" Value="$(MSBuildProjectFullPath)" />
+  </ItemGroup>
+
+</Project>

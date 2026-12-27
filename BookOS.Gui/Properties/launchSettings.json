@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "BookOS.Gui (Desktop)": {
+      "commandName": "Project",
+      "compatibleTargetFramework": "desktop"
+    }
+  }
+}
