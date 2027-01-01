@@ -1,5 +1,7 @@
 # BookOS.Gui (Uno Platform)
 
+**Download coming soon.**
+
 > **⚠️ Read the license before you use this software.**
 >
 > BookOS.Gui is part of BookOS, which is **proprietary, source-available
